@@ -1,18 +1,22 @@
-FROM python:3.10-slim-bookworm
+FROM python:3.14-slim
 
 WORKDIR /usr/src/reminiscence
 
 RUN apt-get update \
-  && apt-get install --no-install-recommends -y chromium netcat-traditional git htop \
+  && apt-get install --no-install-recommends -y \
+     git chromium netcat-traditional git htop \
+     libgl1 libegl1 libxkbcommon0 libdbus-1-3 libfontconfig1 libglib2.0-0 \
+     libnss3 libxcomposite1 libxdamage1 libxrandr2 libxtst6 libxi6 libxcursor1 \
+     libxkbfile1 libasound2t64 \
   && rm -rf /var/lib/apt/lists/*
 
 COPY requirements.txt .
 
 RUN pip install -r requirements.txt
 
-RUN pip install PyQt5 PyQtWebEngine sip git+https://github.com/kanishka-linux/hlspy
+RUN pip install git+https://github.com/kanishka-linux/hlspy
 
 COPY . /usr/src/reminiscence
 
 RUN mkdir -p logs archive tmp \
-  && python manage.py applysettings --docker yes \
+  && python manage.py applysettings --docker yes
