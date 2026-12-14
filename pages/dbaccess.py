@@ -92,7 +92,7 @@ class DBAccess:
                 media_element = False
             settings_row = None
             if usr_settings is not None:
-                settings_row = usr_settings[0]
+                settings_row = usr_settings
             if add_note:
                 cls.process_add_note(usr, url_name,
                                      directory, archive_html,
@@ -162,7 +162,7 @@ class DBAccess:
                         save_favicon=True):
 
         usr = User.objects.get(pk=usr_id)
-        settings_row = UserSettings.objects.filter(usrid=usr)[0]
+        settings_row = UserSettings.objects.filter(usrid=usr).first()
         row = None
         if row_id is not None:
             row = Library.objects.filter(usr=usr, id=row_id)[0]
