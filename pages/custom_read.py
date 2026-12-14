@@ -44,6 +44,20 @@ from .utils import RangeFileResponse
 
 logger = logging.getLogger(__name__)
 
+try:
+    from celery.decorators import task
+except Exception as err:
+    logger.error(err)
+    logger.info("celery > v5.0 required")
+    from celery import shared_task as task
+
+vnt_noblock = Vinanti(
+                    block=settings.VINANTI_BLOCK,
+                    hdrs={'User-Agent': settings.USER_AGENT},
+                    backend=settings.VINANTI_BACKEND,
+                    max_requests=settings.VINANTI_MAX_REQUESTS,
+                    timeout=2
+                    )
 
 class CustomRead:
 
@@ -61,12 +75,7 @@ class CustomRead:
         "image/png", "text/plain", "text/html",
         "text/htm"])
 
-    vnt_noblock = Vinanti(
-                    block=settings.VINANTI_BLOCK,
-                    hdrs={'User-Agent': settings.USER_AGENT},
-                    backend=settings.VINANTI_BACKEND,
-                    max_requests=settings.VINANTI_MAX_REQUESTS
-                    )
+    
     vnt = Vinanti(
             block=settings.VINANTI_BLOCK,
             hdrs={'User-Agent': settings.USER_AGENT}
@@ -1242,7 +1251,7 @@ class CustomRead:
                         link['href'] = resource_link + '/' + lnk_hash
                     file_image = os.path.join(resource_dir, lnk_hash)
                     if not os.path.exists(file_image):
-                        cls.vnt_noblock.get(lnk, out=file_image)
+                        fetch_static_files.delay(lnk, file_image)
                         logger.info('getting file: {}, out: {}'.format(lnk, file_image))
                 elif lnk.startswith('http'):
                     pass
@@ -1481,7 +1490,7 @@ class CustomRead:
                     urlp = urlparse(url_name)
                     favicon_link = urlp.scheme + '://' + urlp.netloc + '/favicon.ico'
             if favicon_link:
-                cls.vnt_noblock.get(favicon_link, out=final_favicon_path)
+                fetch_static_files.delay(favicon_link, final_favicon_path)
 
     @classmethod
     def is_human_readable(cls, mtype):
@@ -1489,3 +1498,8 @@ class CustomRead:
         if mtype in cls.readable_format:
             human_readable = True
         return human_readable
+
+@task(name="fetch-static-files")
+def  fetch_static_files(url, final_path):
+    vnt_noblock.get(url, out=final_path)
+
