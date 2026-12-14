@@ -286,9 +286,9 @@ def public_profile(request, username):
     qlist = User.objects.filter(username=username)
     if qlist:
         usr = qlist[0]
-        qlist = UserSettings.objects.filter(usrid=usr)
+        qlist = UserSettings.objects.filter(usrid=usr).first()
         if qlist:
-            public_dir = qlist[0].public_dir
+            public_dir = qlist.public_dir
             if public_dir:
                 usr_list = dbxs.get_rows_by_directory(usr, directory=public_dir)
                 nlist = dbxs.populate_usr_list(usr, usr_list)
@@ -309,9 +309,9 @@ def group_profile(request, username):
     qlist = User.objects.filter(username=username)
     if qlist:
         usr = qlist[0]
-        qlist = UserSettings.objects.filter(usrid=usr)
+        qlist = UserSettings.objects.filter(usrid=usr).first()
         if qlist:
-            buddy_list = qlist[0].buddy_list
+            buddy_list = qlist.buddy_list
             group_dir = qlist[0].group_dir
             if buddy_list and group_dir:
                 nbuddy = [i.strip() for i in buddy_list.split(',') if i.strip()]
@@ -362,7 +362,7 @@ def navigate_directory(request, username, directory=None, tagname=None, epub_loc
             url_name = request.POST.get('add_url', '')
             if (form.is_valid() or (url_name and url_name.startswith('md:'))
                     or (url_name and url_name.startswith('note:'))):
-                row = UserSettings.objects.filter(usrid=usr)
+                row = UserSettings.objects.filter(usrid=usr).first()
                 dbxs.add_new_url(usr, request, directory, row)
                 add_url = 'yes'
             else:
@@ -379,9 +379,9 @@ def navigate_directory(request, username, directory=None, tagname=None, epub_loc
         nlist = dbxs.populate_usr_list(usr, usr_list)
 
         page = request.GET.get('page', 1)
-        row = UserSettings.objects.filter(usrid=usr)
-        if row and row[0].pagination_value:
-            paginator = Paginator(nlist, row[0].pagination_value)
+        row = UserSettings.objects.filter(usrid=usr).first()
+        if row and row.pagination_value:
+            paginator = Paginator(nlist, row.pagination_value)
         else:
             paginator = Paginator(nlist, 100)
         try:
@@ -683,9 +683,9 @@ def api_points(request, username):
                 logger.info(mime_type)
                 if mime_type in ['text/html', 'text/htm']:
                     content = req_file.read().decode('utf-8')
-                    qlist = UserSettings.objects.filter(usrid=usr)
+                    qlist = UserSettings.objects.filter(usrid=usr).first()
                     if qlist:
-                        settings_row = qlist[0]
+                        settings_row = qlist
                     else:
                         settings_row = None
                     ImportBookmarks.import_bookmarks(usr, settings_row,
@@ -768,9 +768,9 @@ def api_points(request, username):
                 msg = 'modified summary'
             return HttpResponse(msg)
         elif req_get_settings and req_get_settings == 'yes':
-            qlist = UserSettings.objects.filter(usrid=usr)
+            qlist = UserSettings.objects.filter(usrid=usr).first()
             if qlist:
-                row = qlist[0]
+                row = qlist
                 if row.public_dir:
                     public_dir = row.public_dir
                 else:
@@ -868,9 +868,9 @@ def api_points(request, username):
             if buddy_list:
                 buddy_list = [i.strip() for i in buddy_list.split(',') if i.strip()]
                 buddy_list = ','.join(buddy_list)
-            qlist = UserSettings.objects.filter(usrid=usr)
+            qlist = UserSettings.objects.filter(usrid=usr).first()
             if qlist:
-                row = qlist[0]
+                row = qlist
                 row.autotag = autotag
                 row.auto_summary = auto_summary
                 row.total_tags = total_tags
@@ -908,9 +908,9 @@ def api_points(request, username):
             url_id = request.POST.get('url_id', '')
             mode = request.POST.get('mode', '')
             if mode and mode in ['pdf', 'dom']:
-                qlist = UserSettings.objects.filter(usrid=usr)
+                qlist = UserSettings.objects.filter(usrid=usr).first()
                 if qlist:
-                    settings_row = qlist[0]
+                    settings_row = qlist
                 else:
                     settings_row = None
                 qset = Library.objects.filter(usr=usr, id=url_id)
@@ -938,9 +938,9 @@ def api_points(request, username):
                     if media_path and os.path.exists(media_path) and req_archive == 'yes':
                         dict_val.update({'status':'already archived'})
                     else:
-                        qlist = UserSettings.objects.filter(usrid=usr)
+                        qlist = UserSettings.objects.filter(usrid=usr).first()
                         if qlist:
-                            set_row = qlist[0]
+                            set_row = qlist
                         else:
                             set_row = None
                         dbxs.process_add_url.delay(
