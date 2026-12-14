@@ -12,6 +12,8 @@ Table of Contents
 
     * [Normal Method](#installation)
 
+    * [Using Podman](#using-podman)
+
     * [Using Docker](#using-docker)
 
 * [Documentation](#documentation)
@@ -182,6 +184,22 @@ Table of Contents
         On OSX (or maybe on Windows) people may need to set FORKED_BY_MULTIPROCESSING variable when starting celery as given below
     
         $ (venv) FORKED_BY_MULTIPROCESSING=1 celery -A reminiscence worker --loglevel=info -c 4 --detach
+
+## Using Podman
+
+    $ sudo apt install podman podman-compose
+
+    $ podman-compose up -d --build
+
+### Admin Interface:
+
+    * Location: `http://localhost:8080/admin/`
+
+    * Username: admin, password: changepassword
+
+    * After changing default password, create another user from admin interface for regular usage.
+
+    * Regular location: `http://localhost:8080/`
 
 
 ## Using Docker
