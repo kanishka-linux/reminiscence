@@ -97,71 +97,58 @@ Table of Contents
 
 # Installation
 
-1. First make sure that **python 3.9+** (recommended version is 3.10+) is installed on system and install following packages using native package manager.
+1. Latest Reminiscence is tested with `Python 3.12, 3.13, 3.14` versions. Older python versions no longer supported.
 
         1. virtualenv
     
-        2. ~wkhtmltopdf (for html to pdf/png conversion)~ deprecated from v4.0+ due to security vulnerability.
+        2. redis-server
 
-            * [hlspy](https://github.com/kanishka-linux/hlspy) is now default headless browser which is based on QTWebEngine.
-
-        3. hlspy (mandatory from v4.0+)
-    
-        4. redis-server
-
-        5. chromium (optional from v0.2+)
-
-        6. PyQt5
-
-        7. PyQtWebEngine
+        3. chromium (optional from v0.2+)
     
 2. Installation of above dependencies in Arch or Arch based distros
 
-        $ sudo pacman -S python-virtualenv redis chromium python-pyqt5 qt5-webengine python-pyqtwebengine
+        $ sudo pacman -S python-virtualenv redis chromium
     
 3. Installation of above dependencies in Debian or Ubuntu based distros
 
-        $ sudo apt install virtualenv redis-server chromium-browser python3-pyqt5 python3-pyqt5.qtwebengine
+        $ sudo apt install virtualenv redis-server chromium
 
-4. Install `hlspy`
+4. On OSX
 
-        $ sudo pip3 install git+https://github.com/kanishka-linux/hlspy
+        $ brew install redis
 
-**Note:** Name of above dependencies may change depending on distro or OS, so install accordingly. Once above dependencies are installed, execute following commands, which are distro/platform independent. 
+
+**Note:**:
+
+    * Name of above dependencies may change depending on distro or OS, so install accordingly. Once above dependencies are installed, execute following commands, which are distro/platform independent.
+
+    * `wkhtmltopdf` is completely deprecated after v0.3 release due to security vulnerability. Users are advised to use newer versions or directly pull changes from master.
     
 #### Now execute following commands in terminal.
 
-    $ mkdir reminiscence
-    
-    $ cd reminiscence
-    
-    $ virtualenv -p python3 venv
+    $ mkdir reminiscence-git && cd reminiscence-git
 
-    $ python3 -m venv venv (for python3.10+)
+    $ git clone https://github.com/kanishka-linux/reminiscence.git
+    
+    $ python3 -m venv venv
     
     $ source venv/bin/activate
     
-    $ cd venv
-    
-    $ git clone https://github.com/kanishka-linux/reminiscence.git
-    
-    $ cd reminiscence
+    $ (venv) cd reminiscence
 
-    $ source hlspy.env
+    $ (venv) pip install -r requirements.txt
     
-    $ pip install -r requirements.txt
+    $ (venv) mkdir logs archive tmp
     
-    $ mkdir logs archive tmp
+    $ (venv) python manage.py generatesecretkey
     
-    $ python manage.py generatesecretkey
+    $ (venv) python manage.py nltkdownload
     
-    $ python manage.py nltkdownload
+    $ (venv) python manage.py migrate
     
-    $ python manage.py migrate
-    
-    $ python manage.py createsuperuser
+    $ (venv) python manage.py createsuperuser
 
-    $ python manage.py runserver 0.0.0.0:8000
+    $ (venv) python manage.py runserver 0.0.0.0:8000
     
     open 0.0.0.0:8000 using any browser, login and start adding links
     
@@ -169,10 +156,10 @@ Table of Contents
             
               to access web-interface from anywhere on the local network
 
-    Admin interface available at: /admin/
+    Admin interface available at: http://0.0.0.0:8000/admin/
               
 
-#### Setting up Celery (mandatory from v0.4 onwards):
+#### Setting up Celery for background task processing:
 
 1. Generating PDFs and PNGs are resource intesive and time consuming. We can delegate these tasks to celery, in order to execute them in the background. 
     
@@ -180,21 +167,26 @@ Table of Contents
     
 2. Now open another terminal in the same topmost project directory and execute following commands:
 
-        $ sudo systemctl start redis-server
-    
-        $ cd venv
-    
-        $ source bin/activate
-    
-        $ cd venv/reminiscence
+        $ sudo systemctl start redis-server (on Debian/Ubuntu based systems)
 
-        $ source hlspy.env
+        $ brew services start redis (on OSX)
     
-        $ celery -A reminiscence worker --loglevel=info -c 4 --detach
+        $ source venv/bin/activate
+    
+        $ (venv) cd reminiscence
+
+        $ (venv) source hlspy.env
+
+        $ (venv) celery -A reminiscence worker --loglevel=info -c 4 --detach
+
+        On OSX (or maybe on Windows) people may need to set FORKED_BY_MULTIPROCESSING variable when starting celery as given below
+    
+        $ (venv) FORKED_BY_MULTIPROCESSING=1 celery -A reminiscence worker --loglevel=info -c 4 --detach
+
 
 ## Using Docker
 
-**Note:** Following procedure may not work exactly from v4.0+. The dockerfiles have been updated but it is possible that users may still face some issues, so they are advised to make changes in respective Dockerfile or docker-compose as required.
+**Note:** Following steps may not work exactly from v4.0+. The dockerfiles have been updated but it is possible that users may still face some issues, so they are advised to make changes in respective Dockerfile or docker-compose as required.
 
 Using docker is convenient compared to normal installation method described above. It will take care of configuration and setting up of gunicorn, nginx and also postgresql database along with redis and worker. (Setting and running up these three things can be a bit cumbersome, if done manually, which is described below in separate section.) It will also automatically download headless browser `hlspy` and nltk data set, apart from installing python based dependencies.
 
