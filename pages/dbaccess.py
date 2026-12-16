@@ -33,15 +33,7 @@ from bs4 import BeautifulSoup
 from .models import Library, Tags, URLTags, UserSettings
 from .summarize import Summarizer
 import subprocess
-
-logger = logging.getLogger(__name__)
-
-try:
-    from celery.decorators import task
-except Exception as err:
-    logger.error(err)
-    logger.info("celery > v5.0 required")
-    from celery import shared_task as task
+from celery import shared_task as task
 
 logger = logging.getLogger(__name__)
 
@@ -386,7 +378,6 @@ class DBAccess:
                          settings_row, row, url_name,
                          media_path, media_element):
         if settings_row.save_pdf:
-            part = partial(cls.finished_processing, 'pdf')
             pdf = os.path.join(media_path_parent, str(row.id)+'.pdf')
             cmd = [
                 'hlspy',
@@ -396,17 +387,12 @@ class DBAccess:
                 '--tmp-dir=/tmp',
                 url_name
             ]
-            if settings.USE_XVFB:
-                cmd = ['xvfb-run', '--auto-servernum'] + cmd
             if settings.USE_CELERY:
                 cls.convert_to_pdf_png.delay(cmd)
             else:
-                cls.vnt_task.function(
-                    cls.convert_to_pdf_png_task, cmd,
-                    onfinished=part
-                )
+                logger.error('Celery is disabled')
+
         if settings_row.save_png:
-            part = partial(cls.finished_processing, 'image')
             png = os.path.join(media_path_parent, str(row.id)+'.png')
             cmd = [
                 'hlspy',
@@ -418,17 +404,12 @@ class DBAccess:
                 '--tmp-dir=/tmp',
                 url_name
             ]
-            if settings.USE_XVFB:
-                cmd = ['xvfb-run', '--auto-servernum'] + cmd
             if settings.USE_CELERY:
                 cls.convert_to_pdf_png.delay(cmd)
             else:
-                cls.vnt_task.function(
-                    cls.convert_to_pdf_png_task, cmd,
-                    onfinished=part
-                )
+                logger.error('Celery is disabled')
+
         if media_element or row.media_element:
-            part = partial(cls.finished_processing, 'media')
             out = os.path.join(media_path_parent, str(row.id)+'.mp4')
             cmd_str = settings_row.download_manager.format(
                     iurl=url_name, output=out
@@ -439,10 +420,8 @@ class DBAccess:
                 if settings.USE_CELERY:
                     cls.convert_to_pdf_png.delay(cmd)
                 else:
-                    cls.vnt_task.function(
-                        cls.convert_to_pdf_png_task, cmd,
-                        onfinished=part
-                    )
+                    logger.error('Celery is disabled')
+
 
     @classmethod
     def convert_html_pdf_with_chromium(cls, media_path_parent,
@@ -451,7 +430,6 @@ class DBAccess:
         if not os.path.exists(media_path_parent):
             os.makedirs(media_path_parent)
         if mode == 'pdf':
-            part = partial(cls.finished_processing, 'pdf')
             pdf = os.path.join(media_path_parent, str(row.id)+'.pdf')
             cmd = [
                 settings.CHROMIUM_COMMAND, '--headless', '--disable-gpu',
@@ -461,12 +439,8 @@ class DBAccess:
             if settings.USE_CELERY:
                 cls.convert_to_pdf_png.delay(cmd)
             else:
-                cls.vnt_task.function(
-                    cls.convert_to_pdf_png_task, cmd,
-                    onfinished=part
-                )
+                logger.error('Celery is disabled')
         elif mode == 'dom':
-            part = partial(cls.finished_processing, 'html')
             htm = os.path.join(media_path_parent, str(row.id)+'.htm')
             cmd = [
                 settings.CHROMIUM_COMMAND, '--headless', '--disable-gpu',
@@ -477,26 +451,11 @@ class DBAccess:
             if settings.USE_CELERY:
                 cls.getdom_chromium.delay(cmd, htm)
             else:
-                cls.vnt_task.function(
-                    cls.getdom_task_chromium, cmd, htm,
-                    onfinished=part
-                )
-
-    def getdom_task_chromium(cmd, htm):
-        if os.name == 'posix':
-            output = subprocess.check_output(cmd)
-        else:
-            output = subprocess.check_output(cmd, shell=True)
-        with open(htm, 'wb') as fd:
-            fd.write(output)
-        return True
+                logger.error('Celery is disabled')
 
     @task(name="convert-to-pdf-png-chromium")
     def getdom_chromium(cmd, htm):
-        if os.name == 'posix':
-            output = subprocess.check_output(cmd)
-        else:
-            output = subprocess.check_output(cmd, shell=True)
+        output = subprocess.check_output(cmd)
         with open(htm, 'wb') as fd:
             fd.write(output)
 
@@ -504,19 +463,9 @@ class DBAccess:
     def finished_processing(cls, val, *args):
         logger.info('{}-->>>>finished--->>>{}'.format(val, args))
 
-    def convert_to_pdf_png_task(cmd):
-        if os.name == 'posix':
-            subprocess.call(cmd)
-        else:
-            subprocess.call(cmd, shell=True)
-        return True
-
     @task(name="convert-to-pdf-png")
     def convert_to_pdf_png(cmd):
-        if os.name == 'posix':
-            subprocess.call(cmd)
-        else:
-            subprocess.call(cmd, shell=True)
+        subprocess.call(cmd)
 
     @staticmethod
     def get_rows_by_directory(usr, directory=None, search=None,

@@ -24,7 +24,6 @@ import hashlib
 import time
 import uuid
 import pickle
-import subprocess
 from zipfile import ZipFile
 from urllib.parse import urlparse, quote
 from mimetypes import guess_type
@@ -32,8 +31,7 @@ from collections import OrderedDict
 
 from django.http import HttpResponse, FileResponse, StreamingHttpResponse
 from django.conf import settings
-from django.urls import reverse
-from django.shortcuts import redirect, render
+from django.shortcuts import render
 from django.utils.text import slugify
 from vinanti import Vinanti
 from bs4 import BeautifulSoup, Tag
@@ -41,15 +39,10 @@ from readability import Document
 from .models import Library, UserSettings
 from .dbaccess import DBAccess as dbxs
 from .utils import RangeFileResponse
+from celery import shared_task as task
 
 logger = logging.getLogger(__name__)
 
-try:
-    from celery.decorators import task
-except Exception as err:
-    logger.error(err)
-    logger.info("celery > v5.0 required")
-    from celery import shared_task as task
 
 vnt_noblock = Vinanti(
                     block=settings.VINANTI_BLOCK,
