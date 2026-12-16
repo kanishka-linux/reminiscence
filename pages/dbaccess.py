@@ -267,8 +267,11 @@ class DBAccess:
             if not os.path.exists(settings.FAVICONS_STATIC):
                 os.makedirs(settings.FAVICONS_STATIC)
             media_path_parent = os.path.join(media_dir, str(row.id))
+            favicon_ext = 'ico'
+            if favicon_link and favicon_link.endswith(('.svg', '.png')):
+                favicon_ext = favicon_link.rsplit('.', 1)[-1]
             final_favicon_path = os.path.join(
-                    settings.FAVICONS_STATIC, str(row.id) + '.ico'
+                    settings.FAVICONS_STATIC, f'{row.id}.{favicon_ext}'
                     )
             final_og_image_path = os.path.join(
                     settings.FAVICONS_STATIC, str(row.id) + '.png'
@@ -434,6 +437,7 @@ class DBAccess:
             cmd = [
                 settings.CHROMIUM_COMMAND, '--headless', '--disable-gpu',
                 '--print-to-pdf={}'.format(pdf), url_name]
+
             if not settings.CHROMIUM_SANDBOX:
                 cmd.insert(1, '--no-sandbox')
             if settings.USE_CELERY:
@@ -590,13 +594,23 @@ class DBAccess:
             if len(netloc) > 20:
                 netloc = netloc[:20] + '..'
             timestamp = timestamp.strftime("%d %b %Y")
-            final_favicon_path = os.path.join(
-                    settings.FAVICONS_STATIC, str(idd) + '.ico'
+
+            final_favicon_path = None
+            favicon_name = None
+            for ext in ['ico', 'png', 'svg']:
+                fav_ext = f'{idd}.{ext}'
+                favicon_path = os.path.join(
+                    settings.FAVICONS_STATIC, fav_ext
                     )
+                if os.path.isfile(favicon_path):
+                    final_favicon_path = favicon_path
+                    favicon_name = fav_ext
+                    break
+            fav_path = None
             if is_subdir:
                 fav_path = settings.STATIC_URL + 'folder.svg'
-            elif os.path.exists(final_favicon_path):
-                fav_path = settings.STATIC_URL + 'favicons/{}.ico'.format(idd)
+            elif final_favicon_path and os.path.exists(final_favicon_path) and favicon_name:
+                fav_path = settings.STATIC_URL + f'favicons/{favicon_name}'
             else:
                 fav_path = settings.STATIC_URL + 'archive.svg'
             if create_dict and short_dict:
