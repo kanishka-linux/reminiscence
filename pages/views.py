@@ -337,7 +337,7 @@ def navigate_directory(request, username, directory=None, tagname=None, epub_loc
         if request.method == 'POST' and directory:
             form = AddURL(request.POST)
             url_name = request.POST.get('add_url', '')
-            if (form.is_valid() or (url_name and url_name.startswith('md:'))
+            if (form.is_valid() or (url_name and url_name.startswith('md:http'))
                     or (url_name and url_name.startswith('note:'))):
                 row = UserSettings.objects.filter(usrid=usr).first()
                 dbxs.add_new_url(usr, request, directory, row)
