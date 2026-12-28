@@ -33,6 +33,7 @@ from django.http import HttpResponse, FileResponse, StreamingHttpResponse
 from django.conf import settings
 from django.shortcuts import render
 from django.utils.text import slugify
+from django.utils.html import escape
 from vinanti import Vinanti
 from bs4 import BeautifulSoup, Tag
 from readability import Document
@@ -1320,6 +1321,7 @@ class CustomRead:
 
     @classmethod
     def custom_template(cls, title, content, row):
+        title = escape(title or '')
         html_pos_y = 0
         if row:
             if '/' in row.directory:
