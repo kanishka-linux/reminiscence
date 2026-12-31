@@ -363,10 +363,10 @@ class CustomRead:
         if qlist:
             row = qlist[0]
             media_path = row.media_path
-            media_dir, media_file_with_ext = os.path.split(media_path)
-            media_epub_prefix = os.path.join(media_dir, "EPUBDIR")
-            media_epub = os.path.join(media_epub_prefix, rel_path)
-            if os.path.exists(media_epub) and media_epub.startswith(media_epub_prefix):
+            media_dir, _ = os.path.split(media_path)
+            media_epub_prefix = os.path.realpath(os.path.join(media_dir, "EPUBDIR"))
+            media_epub = os.path.realpath(os.path.join(media_epub_prefix, rel_path))
+            if media_epub.startswith(f'{media_epub_prefix}{os.sep}') and os.path.exists(media_epub):
                 mtype = guess_type(media_epub)[0]
                 if mtype in cls.mtype_list:
                     content = open(media_epub, "r").read()
